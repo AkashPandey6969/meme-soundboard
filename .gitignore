@@ -1,0 +1,19 @@
+# Personal / copyrighted clips for local testing ONLY — never commit
+local-sounds/*
+!local-sounds/README.txt
+Video/
+
+# Generated copies / build output
+web/shared/
+dist/
+
+# Dependencies & local env
+node_modules/
+.env
+.env.*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

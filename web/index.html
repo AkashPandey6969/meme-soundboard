@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Copyright-safe, streamer-ready meme soundboard with instant Web Audio playback, physical key bindings, local MP3/folder/pack import, and OBS overlay."
+    />
+    <title>Meme Soundboard — Streamer Deck</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+      <div class="drop-overlay-card">
+        <span class="drop-overlay-icon" aria-hidden="true">📥</span>
+        <h2>Drop MP3s or a Sound Folder</h2>
+        <p>Saved locally in your browser (IndexedDB) — never uploaded anywhere.</p>
+      </div>
+    </div>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">🎛️</div>
+          <div>
+            <h1>Meme Soundboard</h1>
+            <p class="brand-sub">Safe starter SFX + your own local clips &amp; hotkeys</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-import-files" class="btn btn-primary" type="button">
+            <span aria-hidden="true">＋</span> Import Audio
+          </button>
+          <button id="btn-import-folder" class="btn" type="button" title="Import an entire folder of MP3s (and optional manifest.json)">
+            Folder
+          </button>
+          <button id="btn-open-packs" class="btn" type="button">
+            Packs &amp; Backup
+          </button>
+          <button id="btn-open-output" class="btn" type="button" title="Choose speaker or VB-Cable output device">
+            <span id="output-dot" class="status-dot hidden" aria-hidden="true"></span>
+            Audio Output
+          </button>
+          <button id="btn-open-remote" class="btn" type="button" title="Control this PC deck from your phone on Wi-Fi">
+            <span id="remote-dot" class="status-dot status-live hidden" aria-hidden="true"></span>
+            Phone Remote
+          </button>
+          <button id="btn-open-overlay" class="btn" type="button" title="OBS Browser Source popup overlay">
+            OBS Overlay
+          </button>
+        </div>
+
+        <!-- Hidden native file inputs -->
+        <input
+          id="input-files"
+          type="file"
+          accept=".mp3,.wav,.m4a,.ogg,.webm,.soundpack.json,audio/*"
+          multiple
+          hidden
+        />
+        <input id="input-folder" type="file" webkitdirectory multiple hidden />
+        <input id="input-backup-json" type="file" accept=".json,application/json" hidden />
+      </header>
+
+      <section class="control-dock" aria-label="Search and playback controls">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search name, tag, Hindi/Nepali script…"
+            autocomplete="off"
+            aria-label="Search sounds"
+          />
+          <button id="btn-clear-search" class="icon-btn hidden" type="button" aria-label="Clear search">
+            ✕
+          </button>
+        </div>
+
+        <div class="playback-controls">
+          <div class="mode-group" role="group" aria-label="Playback mode">
+            <button class="mode-btn" type="button" data-mode="overlap" title="Stack sounds freely (spam mode)">
+              Overlap
+            </button>
+            <button class="mode-btn" type="button" data-mode="restart" title="Restart the same sound from the beginning">
+              Restart
+            </button>
+            <button class="mode-btn" type="button" data-mode="exclusive" title="Stop previous sound when playing a new one">
+              Solo
+            </button>
+          </div>
+
+          <div class="volume-wrap">
+            <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle mute" aria-pressed="false">
+              🔊
+            </button>
+            <input
+              id="volume-slider"
+              type="range"
+              min="0"
+              max="1.5"
+              step="0.01"
+              value="0.75"
+              aria-label="Master volume"
+            />
+            <span id="volume-label" class="volume-label">75%</span>
+          </div>
+
+          <button id="btn-stop-all" class="btn btn-danger" type="button" title="Stop all playing sounds (Esc)">
+            ■ Stop All
+          </button>
+        </div>
+      </section>
+
+      <div class="capture-banner hidden" id="capture-banner" role="status" aria-live="polite">
+        <span id="capture-text">Press any key combination… (Esc to cancel)</span>
+        <button id="btn-cancel-capture" class="btn btn-sm" type="button">Cancel</button>
+      </div>
+
+      <nav class="pack-bar" aria-label="Sound packs">
+        <div id="pack-tabs" class="pack-tabs" role="tablist"></div>
+        <button id="btn-add-pack" class="btn btn-sm btn-ghost" type="button">
+          ＋ New Pack
+        </button>
+      </nav>
+
+      <main class="main-content">
+        <div class="section-meta">
+          <span id="results-count" class="results-count">0 sounds</span>
+          <span class="hint-text">
+            Tip: drag &amp; drop MP3s anywhere · <strong>Esc</strong> stops all · recommended hotkeys: <code>Alt+Shift+1</code>
+          </span>
+        </div>
+
+        <div id="sound-grid" class="sound-grid" role="region" aria-label="Sound buttons"></div>
+
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">🎧</div>
+          <h2 id="empty-title">No sounds here yet</h2>
+          <p id="empty-desc">
+            Drag &amp; drop your local MP3/WAV/M4A clips here to build your personal streamer deck.
+          </p>
+          <div class="empty-actions">
+            <button id="btn-empty-import" class="btn btn-primary" type="button">Import Local Audio</button>
+            <button id="btn-empty-reset" class="btn hidden" type="button">Show All Sounds</button>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <span id="storage-status">Local storage: checking…</span>
+        <span class="footer-sep">·</span>
+        <span>Built-in starter SFX are CC0 synthesized audio. Personal imports stay inside your browser.</span>
+      </footer>
+    </div>
+
+    <!-- Edit / Details Modal -->
+    <dialog id="modal-edit" class="modal" aria-labelledby="modal-edit-title">
+      <form id="form-edit" method="dialog" class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-edit-title">Edit Sound</h2>
+          <button type="button" class="icon-btn" data-close="modal-edit" aria-label="Close">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-row">
+            <label for="edit-emoji">Emoji</label>
+            <input id="edit-emoji" type="text" maxlength="4" class="input-emoji" />
+          </div>
+          <div class="form-row grow">
+            <label for="edit-name">Display name</label>
+            <input id="edit-name" type="text" maxlength="60" required />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label for="edit-pack">Pack</label>
+              <select id="edit-pack"></select>
+            </div>
+            <div class="form-field">
+              <label for="edit-language">Language code</label>
+              <input id="edit-language" type="text" maxlength="8" placeholder="en, hi, ne, zh" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="edit-tags">Search tags (comma-separated, incl. Devanagari/slang)</label>
+            <input id="edit-tags" type="text" placeholder="gta, fail, dramatic, अरे" />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label for="edit-volume">Sound volume trim (<span id="edit-volume-val">100%</span>)</label>
+              <input id="edit-volume" type="range" min="0.1" max="2" step="0.05" value="1" />
+            </div>
+            <div class="form-field">
+              <label for="edit-cooldown">Anti-spam cooldown (ms)</label>
+              <input id="edit-cooldown" type="number" min="0" max="60000" step="100" value="0" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>Hotkey binding</label>
+            <div class="inline-actions">
+              <span id="edit-hotkey-display" class="hotkey-pill">Unbound</span>
+              <button id="btn-edit-set-key" type="button" class="btn btn-sm">Set key</button>
+              <button id="btn-edit-clear-key" type="button" class="btn btn-sm btn-ghost">Clear</button>
+            </div>
+          </div>
+
+          <p id="edit-meta-note" class="meta-note"></p>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-edit-delete" type="button" class="btn btn-danger hidden">Delete Sound</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="modal-edit">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- New Pack Modal -->
+    <dialog id="modal-new-pack" class="modal" aria-labelledby="modal-pack-title">
+      <form id="form-new-pack" method="dialog" class="modal-card modal-sm">
+        <div class="modal-header">
+          <h2 id="modal-pack-title">Create Custom Pack</h2>
+          <button type="button" class="icon-btn" data-close="modal-new-pack" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row">
+            <label for="new-pack-emoji">Emoji</label>
+            <input id="new-pack-emoji" type="text" maxlength="4" value="🎮" class="input-emoji" />
+          </div>
+          <div class="form-row grow">
+            <label for="new-pack-name">Pack name</label>
+            <input id="new-pack-name" type="text" maxlength="32" placeholder="China, Stream Alerts, GTA…" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="modal-new-pack">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Pack</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Packs & Backup Modal -->
+    <dialog id="modal-packs" class="modal" aria-labelledby="modal-packs-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-packs-title">Packs &amp; Backup</h2>
+          <button type="button" class="icon-btn" data-close="modal-packs" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body stack-lg">
+          <section class="panel-box">
+            <h3>Bindings &amp; settings backup</h3>
+            <p class="meta-note">Export key bindings, favourites, volume trims, and custom pack tabs as JSON.</p>
+            <div class="inline-actions">
+              <button id="btn-export-settings" type="button" class="btn">Export Bindings JSON</button>
+              <button id="btn-import-settings" type="button" class="btn">Import Bindings JSON</button>
+            </div>
+          </section>
+
+          <section class="panel-box">
+            <h3>Local sound pack bundles (<code>.soundpack.json</code>)</h3>
+            <p class="meta-note">
+              Export your imported MP3s for any pack into a single portable file to back up or move between PCs.
+            </p>
+            <div class="form-row wrap">
+              <select id="export-pack-select" aria-label="Choose pack to export"></select>
+              <button id="btn-export-pack" type="button" class="btn btn-primary">Export Local Pack</button>
+              <button id="btn-import-pack" type="button" class="btn">Import Pack File</button>
+            </div>
+          </section>
+
+          <section class="panel-box">
+            <h3>Custom packs</h3>
+            <div id="custom-packs-list" class="custom-packs-list"></div>
+          </section>
+
+          <section class="panel-box">
+            <h3>Optional folder <code>manifest.json</code> format</h3>
+            <p class="meta-note">
+              Drop a folder containing MP3s plus a <code>manifest.json</code> array to auto-fill names, tags, packs, and hotkeys.
+            </p>
+            <pre class="code-sample">[
+  {
+    "file": "here-we-go.mp3",
+    "name": "Here We Go Again",
+    "pack": "global",
+    "emoji": "🚶",
+    "tags": ["gta", "fail"],
+    "volume": 0.9,
+    "key": "Alt+Shift+Digit1"
+  }
+]</pre>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="modal-packs">Done</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Audio Output Modal -->
+    <dialog id="modal-output" class="modal" aria-labelledby="modal-output-title">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h2 id="modal-output-title">Audio Output (Calls &amp; Streams)</h2>
+          <button type="button" class="icon-btn" data-close="modal-output" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body stack-md">
+          <p id="output-support-note" class="meta-note"></p>
+          <div class="form-field">
+            <label for="output-device-select">Output device</label>
+            <select id="output-device-select"></select>
+          </div>
+          <div class="inline-actions">
+            <button id="btn-output-unlock-names" type="button" class="btn">Show Device Names</button>
+            <button id="btn-output-test" type="button" class="btn btn-primary">Test Sound</button>
+          </div>
+          <section class="panel-box">
+            <h3>Video call setup (VB-Cable + VoiceMeeter)</h3>
+            <ol class="setup-steps">
+              <li>Install <strong>VB-Cable</strong> &amp; <strong>VoiceMeeter</strong> (free from <code>vb-audio.com</code>) and reboot once.</li>
+              <li>Pick <strong>CABLE Input (VB-Audio Virtual Cable)</strong> above (or in Windows Volume Mixer).</li>
+              <li>In VoiceMeeter: Mic → <code>B1</code> only; <code>CABLE Output</code> → <code>A1</code> (headphones) + <code>B1</code> (call).</li>
+              <li>In Zoom / Meet / Discord: choose <strong>VoiceMeeter Output</strong> as mic and turn <strong>OFF</strong> noise suppression.</li>
+            </ol>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="modal-output">Done</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Phone Remote Modal -->
+    <dialog id="modal-remote" class="modal" aria-labelledby="modal-remote-title">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h2 id="modal-remote-title">Phone Remote Deck</h2>
+          <button type="button" class="icon-btn" data-close="modal-remote" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body stack-md">
+          <div class="status-row">
+            <span id="remote-pc-audio-badge" class="hotkey-pill">PC Audio: click a pad once</span>
+            <span id="remote-clients-badge" class="hotkey-pill">Phones: 0</span>
+          </div>
+          <p id="remote-status-note" class="meta-note"></p>
+          <div id="remote-pin-box" class="panel-box hidden">
+            <div class="pin-display-row">
+              <span>Session PIN:</span>
+              <strong id="remote-pin-value" class="pin-badge">------</strong>
+            </div>
+            <div class="form-field">
+              <label for="remote-url-input">Open on your phone (same Wi-Fi)</label>
+              <input id="remote-url-input" type="text" readonly />
+            </div>
+            <div class="inline-actions">
+              <button id="btn-copy-remote-url" type="button" class="btn btn-primary">Copy Phone Link</button>
+              <button id="btn-open-remote-local" type="button" class="btn">Preview Here</button>
+            </div>
+            <p class="meta-note">
+              If your phone can't connect, allow Node.js on <strong>Private networks</strong> in Windows Defender Firewall.
+            </p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="modal-remote">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- OBS Overlay Modal -->
+    <dialog id="modal-overlay" class="modal" aria-labelledby="modal-overlay-title">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h2 id="modal-overlay-title">OBS Stream Overlay</h2>
+          <button type="button" class="icon-btn" data-close="modal-overlay" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body stack-md">
+          <label class="toggle-row">
+            <input id="toggle-overlay" type="checkbox" checked />
+            <span>Broadcast sound triggers to overlay tab / window</span>
+          </label>
+          <p class="meta-note">
+            Works on the same browser origin via <code>BroadcastChannel</code>. Add the URL below as an OBS Browser Source (or capture the popup window).
+          </p>
+          <div class="form-field">
+            <label for="overlay-url">Overlay URL</label>
+            <input id="overlay-url" type="text" readonly />
+          </div>
+          <div class="inline-actions">
+            <button id="btn-copy-overlay" type="button" class="btn btn-primary">Copy URL</button>
+            <button id="btn-open-overlay-tab" type="button" class="btn">Open Preview</button>
+            <button id="btn-test-overlay" type="button" class="btn btn-ghost">Test Pop</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="modal-overlay">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

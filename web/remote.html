@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0c0e14" />
+    <title>Meme Soundboard — Phone Remote</title>
+    <style>
+      :root {
+        --bg: #0c0e14;
+        --bg-elevated: #141824;
+        --bg-card: #181d2c;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f3f5f9;
+        --text-muted: #98a2b8;
+        --accent: #38bdf8;
+        --danger: #f43f5e;
+        --success: #22c55e;
+        --india: #fb923c;
+        --nepal: #fb7185;
+        --local: #a78bfa;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* PIN gate */
+      .pin-screen {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+      }
+
+      .pin-card {
+        width: 100%;
+        max-width: 360px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 24px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        text-align: center;
+      }
+
+      .pin-card h1 {
+        margin: 0;
+        font-size: 1.3rem;
+      }
+
+      .pin-card p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+      }
+
+      .pin-input {
+        width: 100%;
+        min-height: 54px;
+        font: inherit;
+        font-size: 1.5rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        letter-spacing: 0.25em;
+        text-align: center;
+        text-transform: uppercase;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .pin-error {
+        color: #fda4af;
+        font-size: 0.85rem;
+        min-height: 1.2em;
+      }
+
+      /* Main remote deck */
+      .deck {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+        padding: 12px 12px 24px;
+        gap: 12px;
+        max-width: 760px;
+        margin: 0 auto;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        padding: 6px 11px;
+        border-radius: 999px;
+      }
+
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #64748b;
+      }
+
+      .dot.ok {
+        background: var(--success);
+        box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+      }
+
+      .dot.warn {
+        background: #f59e0b;
+      }
+
+      .btn {
+        font: inherit;
+        font-weight: 650;
+        color: var(--text);
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        min-height: 46px;
+        padding: 0 14px;
+        cursor: pointer;
+      }
+
+      .btn:active {
+        transform: scale(0.97);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #0ea5e9, #2563eb);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      .btn-stop {
+        background: rgba(244, 63, 94, 0.2);
+        border-color: rgba(244, 63, 94, 0.55);
+        color: #ffe4e6;
+        min-height: 52px;
+        font-size: 1rem;
+        width: 100%;
+      }
+
+      .controls {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .controls-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .controls-row input[type="range"] {
+        flex: 1;
+        height: 36px;
+        accent-color: var(--accent);
+      }
+
+      .vol-val {
+        min-width: 44px;
+        text-align: right;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mode-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .mode-btn {
+        font: inherit;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        min-height: 40px;
+        cursor: pointer;
+      }
+
+      .mode-btn.active {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: rgba(56, 189, 248, 0.6);
+        color: var(--text);
+        font-weight: 650;
+      }
+
+      .search {
+        width: 100%;
+        min-height: 46px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        color: var(--text);
+        font: inherit;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .tab {
+        font: inherit;
+        font-size: 0.86rem;
+        white-space: nowrap;
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        color: var(--text-muted);
+        cursor: pointer;
+      }
+
+      .tab.active {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: rgba(56, 189, 248, 0.65);
+        color: var(--text);
+        font-weight: 650;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (min-width: 560px) {
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .pad {
+        --pad-accent: var(--accent);
+        appearance: none;
+        font: inherit;
+        color: var(--text);
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-bottom: 3px solid var(--pad-accent);
+        border-radius: 14px;
+        padding: 12px 10px;
+        min-height: 92px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 6px;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.12s ease;
+      }
+
+      .pad[data-pack="india"] {
+        --pad-accent: var(--india);
+      }
+
+      .pad[data-pack="nepal"] {
+        --pad-accent: var(--nepal);
+      }
+
+      .pad[data-origin="local"],
+      .pad[data-origin="local-file"] {
+        --pad-accent: var(--local);
+      }
+
+      .pad:active {
+        transform: scale(0.95);
+        background: #232a40;
+      }
+
+      .pad.playing {
+        border-color: var(--pad-accent);
+        box-shadow: 0 0 0 2px var(--pad-accent);
+      }
+
+      .pad-emoji {
+        font-size: 1.7rem;
+        line-height: 1;
+      }
+
+      .pad-name {
+        font-size: 0.88rem;
+        font-weight: 650;
+        line-height: 1.2;
+        word-break: break-word;
+      }
+
+      .notice {
+        padding: 14px;
+        border-radius: 12px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        font-size: 0.86rem;
+        line-height: 1.45;
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--text-muted);
+        padding: 36px 16px;
+        font-size: 0.92rem;
+      }
+    </style>
+  </head>
+  <body>
+    <section id="pin-screen" class="pin-screen">
+      <form id="pin-form" class="pin-card">
+        <div style="font-size: 2.2rem">📱</div>
+        <h1>Phone Remote Deck</h1>
+        <p>Enter the 6-character PIN shown inside <strong>Phone Remote</strong> on your PC soundboard.</p>
+        <input id="pin-input" class="pin-input" type="text" maxlength="12" autocomplete="off" placeholder="ABC123" required />
+        <button class="btn btn-primary" type="submit">Connect to PC</button>
+        <div id="pin-error" class="pin-error"></div>
+      </form>
+    </section>
+
+    <main id="deck" class="deck hidden">
+      <header class="header">
+        <div class="status-pill">
+          <span id="status-dot" class="dot"></span>
+          <span id="status-text">Connecting…</span>
+        </div>
+        <button id="btn-disconnect" class="btn" type="button" style="min-height: 36px; font-size: 0.8rem">
+          PIN
+        </button>
+      </header>
+
+      <div id="audio-warning" class="notice hidden">
+        Click any sound pad once on your <strong>PC browser tab</strong> so the PC unlocks audio for phone triggers.
+      </div>
+
+      <button id="btn-stop" class="btn btn-stop" type="button">■ STOP ALL</button>
+
+      <section class="controls">
+        <div class="controls-row">
+          <button id="btn-mute" class="btn" type="button" aria-label="Toggle mute" style="min-width: 50px">🔊</button>
+          <input id="vol-slider" type="range" min="0" max="1.5" step="0.02" value="0.75" aria-label="PC master volume" />
+          <span id="vol-val" class="vol-val">75%</span>
+        </div>
+        <div class="mode-row">
+          <button class="mode-btn" type="button" data-mode="overlap">Overlap</button>
+          <button class="mode-btn" type="button" data-mode="restart">Restart</button>
+          <button class="mode-btn" type="button" data-mode="exclusive">Solo</button>
+        </div>
+      </section>
+
+      <input id="search" class="search" type="search" placeholder="Search name, tag, Hindi/Nepali…" autocomplete="off" />
+
+      <div id="tabs" class="tabs" role="tablist"></div>
+
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty hidden">No sounds found.</div>
+    </main>
+
+    <script type="module">
+      const TOKEN_KEY = 'meme-soundboard-remote-token';
+      const params = new URLSearchParams(location.search);
+      let token = (params.get('token') || sessionStorage.getItem(TOKEN_KEY) || '').trim().toUpperCase();
+      let catalog = { packs: [], sounds: [] };
+      let state = { masterVolume: 0.75, mode: 'overlap', muted: false, activeSoundIds: [], audioState: 'uninitialized' };
+      let pcClients = 0;
+      let activeTab = 'all';
+      let query = '';
+      let es = null;
+
+      const el = {
+        pinScreen: document.getElementById('pin-screen'),
+        pinForm: document.getElementById('pin-form'),
+        pinInput: document.getElementById('pin-input'),
+        pinError: document.getElementById('pin-error'),
+        deck: document.getElementById('deck'),
+        statusDot: document.getElementById('status-dot'),
+        statusText: document.getElementById('status-text'),
+        btnDisconnect: document.getElementById('btn-disconnect'),
+        audioWarning: document.getElementById('audio-warning'),
+        btnStop: document.getElementById('btn-stop'),
+        btnMute: document.getElementById('btn-mute'),
+        volSlider: document.getElementById('vol-slider'),
+        volVal: document.getElementById('vol-val'),
+        modeBtns: [...document.querySelectorAll('.mode-btn')],
+        search: document.getElementById('search'),
+        tabs: document.getElementById('tabs'),
+        grid: document.getElementById('grid'),
+        empty: document.getElementById('empty'),
+      };
+
+      function showPin(message = '') {
+        if (es) {
+          es.close();
+          es = null;
+        }
+        el.deck.classList.add('hidden');
+        el.pinScreen.classList.remove('hidden');
+        el.pinError.textContent = message;
+        el.pinInput.value = token;
+      }
+
+      async function connect(nextToken) {
+        token = nextToken.trim().toUpperCase();
+        if (!token) {
+          showPin('Enter the PIN shown on your PC.');
+          return;
+        }
+        try {
+          const res = await fetch(`./api/remote/catalog?token=${encodeURIComponent(token)}`);
+          if (res.status === 401) {
+            sessionStorage.removeItem(TOKEN_KEY);
+            showPin('Wrong PIN. Check the Phone Remote window on your PC.');
+            return;
+          }
+          if (!res.ok) {
+            showPin('Start the PC server with "node scripts/dev-server.mjs --lan" first.');
+            return;
+          }
+          const data = await res.json();
+          sessionStorage.setItem(TOKEN_KEY, token);
+          catalog = data.catalog || { packs: [], sounds: [] };
+          if (data.state) state = { ...state, ...data.state };
+          pcClients = data.pcClients || 0;
+
+          el.pinScreen.classList.add('hidden');
+          el.deck.classList.remove('hidden');
+          renderAll();
+          openStream();
+        } catch {
+          showPin('Cannot reach PC server. Check same Wi-Fi & Firewall (Private network).');
+        }
+      }
+
+      function openStream() {
+        if (es) es.close();
+        es = new EventSource(`./api/remote/events?token=${encodeURIComponent(token)}`);
+        es.onopen = () => updateStatus();
+        es.onerror = () => {
+          el.statusDot.className = 'dot warn';
+          el.statusText.textContent = 'Reconnecting…';
+        };
+        es.addEventListener('catalog', (ev) => {
+          try {
+            catalog = JSON.parse(ev.data);
+            renderTabs();
+            renderGrid();
+          } catch {}
+        });
+        es.addEventListener('state', (ev) => {
+          try {
+            state = { ...state, ...JSON.parse(ev.data) };
+            renderControls();
+            syncPlaying();
+          } catch {}
+        });
+        es.addEventListener('clients', (ev) => {
+          try {
+            const c = JSON.parse(ev.data);
+            pcClients = c.pcClients || 0;
+            updateStatus();
+          } catch {}
+        });
+      }
+
+      function updateStatus() {
+        if (pcClients > 0) {
+          el.statusDot.className = 'dot ok';
+          el.statusText.textContent = `Connected to PC (${pcClients})`;
+        } else {
+          el.statusDot.className = 'dot warn';
+          el.statusText.textContent = 'Server OK — open PC tab';
+        }
+      }
+
+      async function sendCommand(payload) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(14);
+          const res = await fetch('./api/remote/trigger', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Remote-Token': token,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (res.status === 401) {
+            showPin('Session PIN changed — enter the new PIN.');
+          }
+        } catch {
+          el.statusDot.className = 'dot warn';
+          el.statusText.textContent = 'Connection lost';
+        }
+      }
+
+      function renderAll() {
+        updateStatus();
+        renderControls();
+        renderTabs();
+        renderGrid();
+      }
+
+      function renderControls() {
+        el.volSlider.value = String(state.masterVolume ?? 0.75);
+        el.volVal.textContent = state.muted ? 'Muted' : `${Math.round((state.masterVolume ?? 0.75) * 100)}%`;
+        el.btnMute.textContent = state.muted ? '🔇' : '🔊';
+        for (const b of el.modeBtns) {
+          b.classList.toggle('active', b.dataset.mode === state.mode);
+        }
+        el.audioWarning.classList.toggle('hidden', state.audioState === 'running');
+      }
+
+      function renderTabs() {
+        const sounds = catalog.sounds || [];
+        const packs = catalog.packs || [];
+        const tabs = [
+          { id: 'all', label: 'All' },
+          ...packs.map((p) => ({ id: p.id, label: `${p.emoji || '📁'} ${p.name}` })),
+          { id: 'local', label: '📥 Local' },
+        ];
+        if (!tabs.some((t) => t.id === activeTab)) activeTab = 'all';
+        el.tabs.textContent = '';
+        for (const t of tabs) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.role = 'tab';
+          btn.className = `tab${t.id === activeTab ? ' active' : ''}`;
+          btn.textContent = t.label;
+          btn.addEventListener('click', () => {
+            activeTab = t.id;
+            renderTabs();
+            renderGrid();
+          });
+          el.tabs.append(btn);
+        }
+      }
+
+      function renderGrid() {
+        const q = query.trim().toLowerCase();
+        const active = new Set(state.activeSoundIds || []);
+        const filtered = (catalog.sounds || []).filter((s) => {
+          if (activeTab === 'local' && s.origin !== 'local' && s.origin !== 'local-file') return false;
+          if (activeTab !== 'all' && activeTab !== 'local' && s.pack !== activeTab) return false;
+          if (!q) return true;
+          const hay = [s.name, s.pack, s.language || '', ...(s.tags || [])].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        el.grid.textContent = '';
+        el.empty.classList.toggle('hidden', filtered.length > 0);
+        for (const s of filtered) {
+          const pad = document.createElement('button');
+          pad.type = 'button';
+          pad.className = `pad${active.has(s.id) ? ' playing' : ''}`;
+          pad.dataset.soundId = s.id;
+          pad.dataset.pack = s.pack;
+          pad.dataset.origin = s.origin || 'synth';
+
+          const emoji = document.createElement('span');
+          emoji.className = 'pad-emoji';
+          emoji.textContent = s.emoji || '🔊';
+
+          const name = document.createElement('span');
+          name.className = 'pad-name';
+          name.textContent = s.name;
+
+          pad.append(emoji, name);
+          pad.addEventListener('click', () => sendCommand({ type: 'play', soundId: s.id }));
+          el.grid.append(pad);
+        }
+      }
+
+      function syncPlaying() {
+        const active = new Set(state.activeSoundIds || []);
+        for (const pad of el.grid.querySelectorAll('.pad')) {
+          pad.classList.toggle('playing', active.has(pad.dataset.soundId));
+        }
+      }
+
+      el.pinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        connect(el.pinInput.value);
+      });
+      el.btnDisconnect.addEventListener('click', () => showPin());
+      el.btnStop.addEventListener('click', () => sendCommand({ type: 'stop-all' }));
+      el.btnMute.addEventListener('click', () => sendCommand({ type: 'set-mute', muted: !state.muted }));
+
+      let volTimer = null;
+      el.volSlider.addEventListener('input', () => {
+        const v = Number(el.volSlider.value);
+        el.volVal.textContent = `${Math.round(v * 100)}%`;
+        if (volTimer) clearTimeout(volTimer);
+        volTimer = setTimeout(() => sendCommand({ type: 'set-volume', volume: v }), 60);
+      });
+
+      for (const b of el.modeBtns) {
+        b.addEventListener('click', () => sendCommand({ type: 'set-mode', mode: b.dataset.mode }));
+      }
+
+      el.search.addEventListener('input', () => {
+        query = el.search.value;
+        renderGrid();
+      });
+
+      if (token) connect(token);
+      else showPin();
+    </script>
+  </body>
+</html>

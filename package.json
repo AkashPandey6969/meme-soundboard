@@ -1,0 +1,19 @@
+{
+  "name": "meme-soundboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Copyright-safe, streamer-ready meme soundboard with local MP3/folder/pack import, Web Audio engine, physical key bindings, and optional OBS overlay.",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "dev:lan": "node scripts/dev-server.mjs --lan",
+    "start": "node scripts/dev-server.mjs",
+    "validate": "node scripts/validate-sounds.mjs",
+    "sync": "node scripts/sync-shared.mjs",
+    "build": "node scripts/validate-sounds.mjs && node scripts/sync-shared.mjs --dist",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
